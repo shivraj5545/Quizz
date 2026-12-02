@@ -1,1 +1,115 @@
-https://script.google.com/macros/s/AKfycbyvYoHKFNTsDvSkwuz33ppaHHs3On_beZ_k7jCxStuFriHO96LnXy7AYtnu-hZpMQh8/exec
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>College Fest Quiz</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 20px auto; padding: 15px; background: #f4f4f9; }
+    .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    #timer { font-size: 1.2rem; font-weight: bold; color: #d9534f; text-align: right; }
+    input[type="text"] { width: 100%; padding: 10px; margin: 8px 0; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; }
+    .question { margin: 18px 0; }
+    label { display: block; padding: 8px; background: #f9f9f9; margin: 5px 0; border-radius: 5px; cursor: pointer; }
+    button { width: 100%; padding: 12px; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-size: 1rem; cursor: pointer; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>College Fest Quiz</h2>
+    
+    <div id="start-screen">
+      <input type="text" id="name" placeholder="Full Name" required>
+      <input type="text" id="roll" placeholder="Roll No / College Name" required>
+      <button onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+      <div id="timer">Time Left: 60s</div>
+      <div id="questions-container"></div>
+      <button onclick="submitQuiz()">Submit Answers</button>
+    </div>
+
+    <div id="result-screen" class="hidden">
+      <h3>Submitted!</h3>
+      <p id="score-text"></p>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyvYoHKFNTsDvSkwuz33ppaHHs3On_beZ_k7jCxStuFriHO96LnXy7AYtnu-hZpMQh8/exec";
+    let timeLeft = 60; // Quiz duration in seconds
+    let timerInterval;
+    let tabSwitches = 0;
+    let quizActive = false;
+
+    // Add your fest questions here
+    const questions = [
+      { q: "Which planet is known as the Red Planet?", options: ["Earth", "Mars", "Jupiter", "Venus"], answer: 1 },
+      { q: "What is the capital of Madhya Pradesh?", options: ["Indore", "Jabalpur", "Bhopal", "Gwalior"], answer: 2 }
+    ];
+
+    // Track tab switches (anti-cheat)
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && quizActive) tabSwitches++;
+    });
+
+    function startQuiz() {
+      if (!document.getElementById("name").value || !document.getElementById("roll").value) {
+        alert("Please enter your name and roll number.");
+        return;
+      }
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("quiz-screen").classList.remove("hidden");
+      quizActive = true;
+
+      const container = document.getElementById("questions-container");
+      questions.forEach((item, index) => {
+        let html = `<div class="question"><p><b>${index + 1}. ${item.q}</b></p>`;
+        item.options.forEach((opt, i) => {
+          html += `<label><input type="radio" name="q${index}" value="${i}"> ${opt}</label>`;
+        });
+        html += `</div>`;
+        container.innerHTML += html;
+      });
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").innerText = `Time Left: ${timeLeft}s`;
+        if (timeLeft <= 0) submitQuiz();
+      }, 1000);
+    }
+
+    function submitQuiz() {
+      if (!quizActive) return;
+      quizActive = false;
+      clearInterval(timerInterval);
+
+      let score = 0;
+      questions.forEach((item, index) => {
+        const selected = document.querySelector(`input[name="q${index}"]:checked`);
+        if (selected && parseInt(selected.value) === item.answer) score++;
+      });
+
+      const payload = {
+        name: document.getElementById("name").value,
+        roll: document.getElementById("roll").value,
+        score: `${score}/${questions.length}`,
+        tabSwitches: tabSwitches
+      };
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.remove("hidden");
+      document.getElementById("score-text").innerText = `Your score: ${score}/${questions.length}. Response recorded.`;
+    }
+  </script>
+</body>
+</html>
